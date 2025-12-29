@@ -96,27 +96,27 @@ echo ✅ 配置文件检查完成，继续启动...
 :: 安装Python依赖
 echo.
 echo [5/9] 安装Python依赖...
-if not exist "venv" (
+if not exist ".venv" (
     echo 创建Python虚拟环境...
-    python -m venv venv
+    uv venv
 )
-call venv\Scripts\activate.bat
-echo 安装后端依赖包...
-pip install -r backend\requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple >nul 2>&1
+call .venv\Scripts\activate.bat
+echo 安装后端依赖包（uv）...
+uv pip install -r backend\requirements.txt --index-url https://pypi.tuna.tsinghua.edu.cn/simple
 if errorlevel 1 (
     echo ⚠️  使用清华源安装失败，尝试官方源...
-    pip install -r backend\requirements.txt
+    uv pip install -r backend\requirements.txt
 )
 echo ✅ Python依赖安装完成
 
 :: 安装Playwright浏览器
 echo.
 echo [6/9] 检查Playwright浏览器...
-python -c "from playwright.sync_api import sync_playwright; p = sync_playwright().start(); p.chromium.launch(headless=True); p.stop()" >nul 2>&1
+uv run python -c "from playwright.sync_api import sync_playwright; p = sync_playwright().start(); p.chromium.launch(headless=True); p.stop()"
 if errorlevel 1 (
     echo ⚠️  Playwright浏览器未安装，正在安装...
     echo    （首次运行需要下载约100MB，请耐心等待）
-    playwright install chromium
+    uv run playwright install chromium
     if errorlevel 1 (
         echo.
         echo ⚠️  Playwright浏览器安装失败
@@ -135,11 +135,12 @@ echo [7/9] 安装前端依赖...
 cd frontend
 if not exist "node_modules" (
     echo 安装前端依赖包（这可能需要几分钟）...
-    call npm install
+    call pnpm install
     if errorlevel 1 (
         echo ❌ 错误：前端依赖安装失败
         echo 请检查网络连接或尝试使用国内镜像：
-        echo npm install --registry=https://registry.npmmirror.com
+        echo pnpm config set registry https://registry.npmmirror.com
+        echo pnpm install
         cd ..
         pause
         exit /b 1
@@ -184,13 +185,13 @@ if errorlevel 1 (
 echo.
 echo [9/9] 启动服务...
 echo 正在启动后端服务...
-start "QQ群年度报告-后端" cmd /k "cd /d %CD% && venv\Scripts\activate.bat && python backend\app.py"
+start "QQ群年度报告-后端" cmd /k "cd /d %CD% && uv run backend\app.py"
 timeout /t 3 /nobreak >nul
 echo ✅ 后端服务已启动（端口：5000）
 
 :: 启动前端
 echo 正在启动前端服务...
-start "QQ群年度报告-前端" cmd /k "cd /d %CD%\frontend && npm run dev"
+start "QQ群年度报告-前端" cmd /k "cd /d %CD%\frontend && pnpm run dev"
 timeout /t 3 /nobreak >nul
 echo ✅ 前端服务已启动（端口：5173）
 
